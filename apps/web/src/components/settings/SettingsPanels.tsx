@@ -87,6 +87,7 @@ import { ensureLocalApi, readLocalApi } from "../../localApi";
 import { isDefaultSidebarRowLayout, resolveSidebarRowLayout } from "../sidebar/sidebarRowLayout";
 import {
   isDefaultThreadDetailsOrder,
+  isDefaultThreadDetailsUsageProviders,
   isDefaultThreadDetailsVisibility,
   resolveThreadDetailsOrder,
   resolveThreadDetailsVisibility,
@@ -576,7 +577,8 @@ export function useSettingsRestore(onRestored?: () => void) {
       ? [gt`Sidebar thread rows`]
       : []),
     ...(!isDefaultThreadDetailsVisibility(resolveThreadDetailsVisibility(settings)) ||
-    !isDefaultThreadDetailsOrder(resolveThreadDetailsOrder(settings))
+    !isDefaultThreadDetailsOrder(resolveThreadDetailsOrder(settings)) ||
+    !isDefaultThreadDetailsUsageProviders(settings.threadDetailsUsageProviders)
       ? [gt`Thread details`]
       : []),
     ...(settings.diffFilesCollapsed !== DEFAULT_UNIFIED_SETTINGS.diffFilesCollapsed

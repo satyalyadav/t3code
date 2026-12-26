@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vite-plus/test";
 
 import {
+  isThreadDetailsUsageProviderSelected,
   moveThreadDetailsBlock,
   resolveThreadDetailsOrder,
   resolveThreadDetailsVisibility,
   setThreadDetailsItem,
   THREAD_DETAILS_ITEMS,
+  toggleThreadDetailsUsageProvider,
 } from "./threadDetailsItems";
 
 describe("thread details items", () => {
@@ -91,5 +93,21 @@ describe("thread details items", () => {
       "workspace",
       "environment",
     ]);
+  });
+
+  it("toggles thread details usage providers between active, all, and custom lists", () => {
+    const available = ["antigravity", "codex", "opencode"];
+    expect(isThreadDetailsUsageProviderSelected("active", "codex")).toBe(false);
+    expect(isThreadDetailsUsageProviderSelected("all", "codex")).toBe(true);
+    expect(toggleThreadDetailsUsageProvider("active", "codex", available)).toEqual(["codex"]);
+    expect(toggleThreadDetailsUsageProvider(["codex"], "antigravity", available)).toEqual([
+      "codex",
+      "antigravity",
+    ]);
+    expect(toggleThreadDetailsUsageProvider("all", "opencode", available)).toEqual([
+      "antigravity",
+      "codex",
+    ]);
+    expect(toggleThreadDetailsUsageProvider(["codex"], "codex", available)).toBe("active");
   });
 });

@@ -636,6 +636,12 @@ export const ClientSettingsSchema = Schema.Struct({
   threadDetailsOrder: Schema.Array(Schema.String).pipe(
     Schema.withDecodingDefault(Effect.succeed([])),
   ),
+  // Which providers appear in the thread details Usage limits section: "active" (current thread
+  // only), "all" (all providers with limits), or chosen provider instance ids.
+  threadDetailsUsageProviders: Schema.Union([
+    Schema.Literals(["active", "all"]),
+    Schema.Array(Schema.String),
+  ]).pipe(Schema.withDecodingDefault(Effect.succeed("active" as const))),
   // Sidebar thread row item ids per line ("top", "title", "bottom", "hidden"). Ids missing from
   // every line use the client's default line, so new items appear and unknown ids survive a downgrade.
   sidebarRowLayout: Schema.Record(Schema.String, Schema.Array(Schema.String)).pipe(

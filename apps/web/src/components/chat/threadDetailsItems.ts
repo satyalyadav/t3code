@@ -152,9 +152,40 @@ export function isDefaultThreadDetailsOrder(order: ReadonlyArray<ThreadDetailsBl
   return order.join() === DEFAULT_BLOCK_ORDER.join();
 }
 
+export type ThreadDetailsUsageProviders = ClientSettings["threadDetailsUsageProviders"];
+
+export function isDefaultThreadDetailsUsageProviders(
+  selection: ThreadDetailsUsageProviders,
+): boolean {
+  return selection === "active";
+}
+
+export function isThreadDetailsUsageProviderSelected(
+  selection: ThreadDetailsUsageProviders,
+  instanceId: string,
+): boolean {
+  if (selection === "all") return true;
+  if (selection === "active") return false;
+  return selection.includes(instanceId);
+}
+
+export function toggleThreadDetailsUsageProvider(
+  selection: ThreadDetailsUsageProviders,
+  instanceId: string,
+  availableIds: readonly string[],
+): ThreadDetailsUsageProviders {
+  if (selection === "active") return [instanceId];
+  const current = selection === "all" ? availableIds : selection;
+  const next = current.includes(instanceId)
+    ? current.filter((id) => id !== instanceId)
+    : [...current, instanceId];
+  return next.length === 0 ? "active" : next;
+}
+
 /** Also clears the retired Labs flag, so Usage and Context return to off. */
 export const RESET_THREAD_DETAILS_ITEMS = {
   threadDetailsItems: {},
   threadDetailsOrder: [],
   threadDetailsUsageEnabled: false,
+  threadDetailsUsageProviders: "active",
 } satisfies Partial<ClientSettings>;

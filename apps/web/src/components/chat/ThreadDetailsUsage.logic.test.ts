@@ -7,7 +7,13 @@ import type { ServerProvider } from "@t3tools/contracts/server";
 import { UsageLimitSourceId } from "@t3tools/contracts/usageLimitSourceId";
 import { describe, expect, it } from "vite-plus/test";
 
-import { poolSources, resolveThreadDetailsLimits } from "./ThreadDetailsUsage.logic";
+import {
+  disambiguateProviderLabels,
+  listThreadDetailsUsageProviderChoices,
+  poolSources,
+  resolveThreadDetailsLimits,
+  resolveThreadDetailsUsageEntries,
+} from "./ThreadDetailsUsage.logic";
 
 const now = Date.parse("2026-10-30T12:00:00.000Z");
 const checkedAt = "2026-10-30T11:59:00.000Z";
@@ -122,5 +128,82 @@ describe("resolveThreadDetailsLimits", () => {
       kind: "pool",
       rows: [{ label: "Session", left: 70, accounts: 1, from: { hubs: ["Hub"], signedIn: false } }],
     });
+  });
+});
+
+describe("resolveThreadDetailsUsageEntries", () => {
+  const codexInstanceId = ProviderInstanceId.make("codex");
+  const piInstanceId = ProviderInstanceId.make("pi");
+  const providerWith = (
+    id: ProviderInstanceId,
+    driver: ProviderDriverKind,
+    usageLimits: ServerProviderUsageLimits | undefined,
+    enabled = true,
+  ): ServerProvider => ({
+    ...claudeInstance(usageLimits ?? unsupported),
+    instanceId: id,
+    driver,
+    enabled,
+    auth: { status: "authenticated", type: "oauth", label: "Signed in" },
+    ...(usageLimits === undefined ? { usageLimits: undefined } : { usageLimits }),
+  });
+
+  it("shows only enabled providers with readable limits in all mode", () => {
+    const providers = [
+      providerWith(instanceId, claude, limitsAt(20)),
+      providerWith(codexInstanceId, codex, limitsAt(45)),
+      providerWith(piInstanceId, ProviderDriverKind.make("pi"), unsupported),
+    ];
+    const entries = resolveThreadDetailsUsageEntries({
+      selection: "all",
+      activeProviderInstanceId: instanceId,
+      activeModel: null,
+      providers,
+      sources: [],
+      now,
+    });
+    expect(entries.map((entry) => entry.instanceId)).toEqual([instanceId, codexInstanceId]);
+    expect(
+      listThreadDetailsUsageProviderChoices(providers, [], now).map((choice) => choice.instanceId),
+    ).toEqual([instanceId, codexInstanceId]);
+  });
+
+  it("respects custom provider choices and falls back to the active provider when none match", () => {
+    const providers = [
+      providerWith(instanceId, claude, limitsAt(20)),
+      providerWith(codexInstanceId, codex, limitsAt(45)),
+    ];
+    expect(
+      resolveThreadDetailsUsageEntries({
+        selection: ["codex"],
+        activeProviderInstanceId: instanceId,
+        activeModel: null,
+        providers,
+        sources: [],
+        now,
+      }).map((entry) => entry.instanceId),
+    ).toEqual([codexInstanceId]);
+    expect(
+      resolveThreadDetailsUsageEntries({
+        selection: ["remote-only-codex"],
+        activeProviderInstanceId: instanceId,
+        activeModel: null,
+        providers,
+        sources: [],
+        now,
+      }).map((entry) => entry.instanceId),
+    ).toEqual([instanceId]);
+    expect(
+      listThreadDetailsUsageProviderChoices(providers, [], now, ["remote-only-codex"]).map(
+        (choice) => choice.instanceId,
+      ),
+    ).toEqual([instanceId, codexInstanceId, "remote-only-codex"]);
+    expect(
+      disambiguateProviderLabels([
+        { instanceId: "codex", label: "Codex" },
+        { instanceId: "codex-work", label: "Codex" },
+        { instanceId: "antigravity", label: "Antigravity" },
+      ]).map((item) => item.label),
+    ).toEqual(["Codex · codex", "Codex · codex-work", "Antigravity"]);
   });
 });
